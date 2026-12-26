@@ -176,7 +176,7 @@ e as (select str_split(str_split(str_split(str_split(name,'id=0x',1),')',0),',',
 d as (select display_frame_token k, max(ts+dur) fin from actual_frame_timeline_slice where dur>0 and surface_frame_token is null group by 1),
 f as (select a.surface_frame_token k, max(d.fin) fin, max(a.ts+a.dur) debut, max(a.jank_type glob '*Buffer Stuffing*') file from actual_frame_timeline_slice a join d on d.k=a.display_frame_token where a.dur>0 and a.surface_frame_token is not null group by 1)
 select 'mouvement' genre, count(*) n, round(avg(f.debut-e.ts)/1e6,2) avant_l_image, round(avg(f.fin-f.debut)/1e6,2) appli_et_ecran, round(avg(f.fin-e.ts)/1e6,2) jusqu_a_l_image, round(percentile(f.fin-e.ts,99)/1e6,2) p99, round(max(f.fin-e.ts)/1e6,2) maxi, round(percentile(f.fin-e.ts,50)/1e6,2) mediane, round(100.0*avg(f.file),1) en_file from g join e on e.x=replace(g.id,'0x','') join f on f.k=g.image where g.id!='0x0';"""], capture_output=True, text=True); o = o.stdout or o.stderr
-    finally: os.unlink(f) if not os.environ.get('LABO_GARDER') else os.replace(f, os.environ['LABO_GARDER'])
+    finally: os.unlink(f) if not os.environ.get('LABO_GARDER') else __import__('shutil').move(f, os.environ['LABO_GARDER'])
     rows = '\n'.join(x for x in o.splitlines() if x.startswith('|')); q = [x.strip() for x in rows.splitlines()[-1].strip('|').split('|')] if rows else []
     if len(q) < 9 or q[1] in ('0', 'NULL') or q[4] == 'NULL': sys.exit('délai non relevé : ' + (o[-600:] or 'trace vide'))
     if int(q[1]) < n * 15: sys.exit(f'relevé trop maigre ({q[1]} mouvements) : à refaire')
