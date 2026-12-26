@@ -12,6 +12,14 @@ Elle répond à trois questions : **où part le temps, qui fait attendre qui, et
 | `labo.py chaud PROC\|tout [s]` | Fonctions les plus coûteuses, noyau compris |
 | `labo.py noyau [s]` | Attente des tâches, interruptions, pression, pages, caches, journal |
 | `labo.py materiel [s]` | Fréquences, repos des cœurs, carte graphique, limites de température |
+| `labo.py processeur PROC\|tout [s]` | Compteurs : instructions par cycle, attentes mémoire, caches, TLB, branches |
+| `labo.py verrous [s]` | Verrous du noyau, par verrou et par tâche |
+| `labo.py disque [s]` | Temps de réponse de chaque requête de stockage, par auteur |
+| `labo.py veille` | Ce qui tient le téléphone éveillé |
+| `labo.py tas PROC [s]` | Allocations natives par fonction |
+| `labo.py appli PAQUET [n]` | Ouverture à froid et à chaud, compilation, erreurs, mémoire |
+| `labo.py demarrage` | Étapes du dernier démarrage |
+| `labo.py sources` | Ce que le noyau laisse mesurer, et les angles morts |
 | `labo.py tout` | Tour complet du système |
 | `labo.py comparer A B` | Écarts de plus de 10 % entre deux relevés |
 

@@ -32,7 +32,7 @@ def pull(src, dst):
 
 def cfg(ms, apps):
     ev = ''.join(f' ftrace_events: "{e}"' for e in ('sched/sched_switch', 'sched/sched_waking', 'sched/sched_blocked_reason', 'power/cpu_frequency'))
-    at = ''.join(f' atrace_categories: "{c}"' for c in ('gfx', 'view', 'input', 'wm', 'am', 'sysui', 'binder_driver', 'dalvik', 'res'))
+    at = ''.join(f' atrace_categories: "{c}"' for c in ('gfx', 'view', 'input', 'wm', 'am', 'sysui', 'binder_driver', 'dalvik', 'res', 'aidl'))
     return f'''buffers {{ size_kb: 131072 fill_policy: RING_BUFFER }}
 data_sources {{ config {{ name: "linux.ftrace" ftrace_config {{{ev}{at} atrace_apps: "*" }} }} }}
 data_sources {{ config {{ name: "linux.process_stats" process_stats_config {{ scan_all_processes_on_start: true }} }} }}

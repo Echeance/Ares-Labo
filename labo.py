@@ -8,6 +8,14 @@
   labo.py chaud PROC|tout [s]  fonctions les plus coûteuses, noyau compris
   labo.py noyau [s]            attente des tâches, interruptions, pression, pages, caches du noyau, journal
   labo.py materiel [s]         matériel sous-utilisé ou bloqué : fréquences, repos, carte graphique, températures
+  labo.py processeur PROC|tout [s]  compteurs : instructions par cycle, attentes mémoire, caches, TLB, branches
+  labo.py verrous [s]          verrous du noyau : attente par verrou et par tâche
+  labo.py disque [s]           temps de réponse de chaque requête de stockage, par auteur
+  labo.py veille               ce qui tient le téléphone éveillé depuis le démarrage
+  labo.py tas PROC [s]         allocations natives, par fonction
+  labo.py appli PAQUET [n]     ouverture à froid et à chaud, compilation, erreurs, mémoire, appels (déverrouillé)
+  labo.py demarrage            étapes du dernier démarrage, services et pilotes lents
+  labo.py sources              ce que ce noyau laisse mesurer, et les angles morts
   labo.py tout                 noyau, materiel, puis memoire et appels de system_server, SystemUI, lanceur, surfaceflinger
   labo.py comparer A B         écarts entre deux dossiers de résultats (A = référence)
 
@@ -15,7 +23,7 @@ PROC : nom ou pid. Lecture seule : aucun réglage changé, sondes retirées à l
 Les relevés portent des noms d'applis et des bouts de mémoire : ils restent sur ce PC."""
 import subprocess, sys, os, time, collections, re, json, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import goulots as G
+import goulots as G, profond as P
 sh, su = G.sh, G.su
 OUT = os.environ.get('LABO_OUT') or G.OUT
 KEY = ['system_server', 'com.android.systemui', 'com.android.launcher3', 'surfaceflinger']
@@ -152,7 +160,7 @@ def materiel(s=8):
     save('materiel', md, d)
 
 def tout():
-    noyau(); materiel()
+    P.sources(); P.demarrage(); P.veille(); noyau(); materiel(); P.processeur(); P.verrous(); P.disque()
     for p in KEY:
         if sh(f'pidof {p}'): memoire(p); appels(p)
 
@@ -167,9 +175,9 @@ def comparer(a, b):
             if isinstance(x[k], (int, float)) and isinstance(y.get(k), (int, float)) and abs(y[k] - x[k]) > max(.1 * abs(x[k]), .5): rows.append((f[:-5], k, x[k], y[k], f'{100 * (y[k] - x[k]) / x[k]:+.0f} %' if x[k] else 'nouveau'))
     print(tab(['rapport', 'mesure', 'avant', 'après', 'écart'], rows) if rows else 'aucun écart de plus de 10 %')
 
-CMD = dict(appels=appels, memoire=memoire, piles=piles, chaud=chaud, noyau=noyau, materiel=materiel, tout=tout, comparer=comparer)
+CMD = dict(appels=appels, memoire=memoire, piles=piles, chaud=chaud, noyau=noyau, materiel=materiel, tout=tout, comparer=comparer, processeur=P.processeur, verrous=P.verrous, disque=P.disque, veille=P.veille, tas=P.tas, appli=P.appli, demarrage=P.demarrage, sources=P.sources)
 if __name__ == '__main__':
-    a = sys.argv[1:]
+    sys.modules['labo'] = sys.modules['__main__']; a = sys.argv[1:]
     if not a or a[0] not in (*CMD, 'gestes'): sys.exit(__doc__)
     if a[0] == 'gestes': sys.exit(subprocess.run([sys.executable, G.__file__, *a[1:]]).returncode)
     try: CMD[a[0]](*a[1:])
