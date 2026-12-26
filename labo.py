@@ -192,7 +192,7 @@ def comparer(a, b):
 CMD = dict(appels=appels, memoire=memoire, piles=piles, chaud=chaud, noyau=noyau, materiel=materiel, tout=tout, comparer=comparer, processeur=P.processeur, verrous=P.verrous, disque=P.disque, veille=P.veille, tas=P.tas, appli=P.appli, demarrage=P.demarrage, sources=P.sources, energie=M.energie, puce=M.puce, graphique=M.graphique, bus=M.bus, interruptions=M.interruptions, doigt=M.doigt, java=M.java, verdict=M.verdict, attente=M.attente, ordonnanceur=M.ordonnanceur, pilotes=M.pilotes, rapport=M.rapport, boite=N.boite, signalements=N.signalements)
 def enregistreur():
     """Allume l'enregistreur et attend que SurfaceFlinger s'y soit déclaré (jusqu'à 2,5 s) : avant, ses images manqueraient."""
-    o = script('setprop persist.traced.enable 1; i=0; while [ $i -lt 40 ]; do perfetto --query 2>/dev/null | grep -q android.surfaceflinger.frametimeline && { echo PRET; break; }; sleep .25; i=$((i+1)); done')
+    o = script('setprop persist.traced.enable 1; i=0; while [ $i -lt 80 ]; do perfetto --query 2>/dev/null | grep -q android.surfaceflinger.frametimeline && { echo PRET; break; }; sleep .25; i=$((i+1)); done')
     if 'PRET' not in o: sys.exit("SurfaceFlinger ne répond pas à l'enregistreur")
 
 if __name__ == '__main__':

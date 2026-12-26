@@ -147,9 +147,13 @@ def interruptions(s=5):
     al = [x for v in dur.values() for x in v]; q = quant(al); d = {'par_s': round(len(al) / s), 'temps_processeur_%': round(sum(al) / 1e6 / s / 8 * 100, 3), 'p99_us': round(q[2], 1), 'max_us': round(q[3], 1), 'plus_de_1_ms': sum(x > 1000 for x in al), 'evenements_perdus': lost}
     L.save('interruptions', f'# Interruptions, {s:.0f} s\n\n' + L.tab(['mesure', 'valeur'], d.items()) + '\n## Par source\n' + L.tab(['source', 'fois', 'médiane µs', 'p99 µs', 'max µs', 'total µs'], [(k, *(round(x, 1) for x in quant(v)), round(sum(v))) for k, v in sorted(dur.items(), key=lambda a: -sum(a[1]))[:25]]), d)
 
-def doigt(n=6):
+GESTE = '/data/local/tmp/labo_geste'
+
+def doigt(n=6, hz=240):
     """Du mouvement envoyé par Android à l'image montrée. Gestes simulés : la dalle tactile elle-même n'est pas comptée. Déverrouillé."""
-    L = outils(); n = int(n)
+    L = outils(); n = int(n); hz = int(hz); g = os.path.expanduser('~/.cache/ares-labo/geste')
+    if not os.path.exists(g): sys.exit('compiler doigt/geste.c vers ~/.cache/ares-labo/geste')
+    subprocess.run(['adb', 'push', g, GESTE], capture_output=True); L.script(f'chmod 755 {GESTE}')
     if 'isKeyguardShowing=true' in L.sh('dumpsys window'): sys.exit('téléphone verrouillé')
     if 'mWakefulness=Awake' not in L.sh('dumpsys power'): sys.exit('écran éteint')
     A = 'com.android.settings'; T = '/data/misc/perfetto-traces/labo_doigt.pftrace'; old = L.sh('getprop persist.traced.enable') or '0'; ms = 2500 + n * 1300
@@ -164,20 +168,20 @@ duration_ms: {ms}
         q = subprocess.run(['adb', 'shell', f'perfetto --background-wait --txt -c - -o {T}'], input=cfg, capture_output=True, text=True, timeout=30).stdout.split()  # rend la main quand tout est vraiment lancé
         if not q or not q[-1].isdigit(): sys.exit('enregistrement refusé par perfetto')
         end = time.time() + ms / 1000 + 1
-        L.sh('; '.join(['input swipe 550 1900 550 700 250; sleep .35; input swipe 550 700 550 1900 250; sleep .35'] * n)); time.sleep(max(0, end - time.time())); f = L.fetch(T)
-    finally: L.script(f'setprop persist.traced.enable {old}'); L.sh('input keyevent HOME')
+        L.script(f'{GESTE} {hz} 400 200 ' + '550 1900 550 700 550 700 550 1900 ' * n); time.sleep(max(0, end - time.time())); f = L.fetch(T)
+    finally: L.script(f'setprop persist.traced.enable {old}; rm {GESTE}'); L.sh('input keyevent HOME')
     try: o = subprocess.run([L.G.TP, 'query', f, """
 with g as (select str_split(str_split(s.name,'inputEventId=',1),')',0) id, cast(str_split(str_split(s.name,'vsyncId=',1),',',0) as int) image from slice s join thread_track tt on s.track_id=tt.id join thread t using(utid) join process p using(upid) where s.name glob 'frameTimelineInfo(*' and p.name='com.android.settings'),
 e as (select str_split(str_split(str_split(str_split(name,'id=0x',1),')',0),',',0),' ',0) x, min(ts) ts from slice where name glob '*id=0x*' and name not glob 'frameTimelineInfo*' group by 1),
 d as (select display_frame_token k, max(ts+dur) fin from actual_frame_timeline_slice where dur>0 and surface_frame_token is null group by 1),
-f as (select a.surface_frame_token k, max(d.fin) fin, max(a.ts+a.dur) debut from actual_frame_timeline_slice a join d on d.k=a.display_frame_token where a.dur>0 and a.surface_frame_token is not null group by 1)
-select 'mouvement' genre, count(*) n, round(avg(f.debut-e.ts)/1e6,2) avant_l_image, round(avg(f.fin-f.debut)/1e6,2) appli_et_ecran, round(avg(f.fin-e.ts)/1e6,2) jusqu_a_l_image, round(percentile(f.fin-e.ts,99)/1e6,2) p99, round(max(f.fin-e.ts)/1e6,2) maxi from g join e on e.x=replace(g.id,'0x','') join f on f.k=g.image where g.id!='0x0';"""], capture_output=True, text=True); o = o.stdout or o.stderr
+f as (select a.surface_frame_token k, max(d.fin) fin, max(a.ts+a.dur) debut, max(a.jank_type glob '*Buffer Stuffing*') file from actual_frame_timeline_slice a join d on d.k=a.display_frame_token where a.dur>0 and a.surface_frame_token is not null group by 1)
+select 'mouvement' genre, count(*) n, round(avg(f.debut-e.ts)/1e6,2) avant_l_image, round(avg(f.fin-f.debut)/1e6,2) appli_et_ecran, round(avg(f.fin-e.ts)/1e6,2) jusqu_a_l_image, round(percentile(f.fin-e.ts,99)/1e6,2) p99, round(max(f.fin-e.ts)/1e6,2) maxi, round(percentile(f.fin-e.ts,50)/1e6,2) mediane, round(100.0*avg(f.file),1) en_file from g join e on e.x=replace(g.id,'0x','') join f on f.k=g.image where g.id!='0x0';"""], capture_output=True, text=True); o = o.stdout or o.stderr
     finally: os.unlink(f) if not os.environ.get('LABO_GARDER') else os.replace(f, os.environ['LABO_GARDER'])
     rows = '\n'.join(x for x in o.splitlines() if x.startswith('|')); q = [x.strip() for x in rows.splitlines()[-1].strip('|').split('|')] if rows else []
-    if len(q) < 7 or q[1] in ('0', 'NULL') or q[4] == 'NULL': sys.exit('délai non relevé : ' + (o[-600:] or 'trace vide'))
+    if len(q) < 9 or q[1] in ('0', 'NULL') or q[4] == 'NULL': sys.exit('délai non relevé : ' + (o[-600:] or 'trace vide'))
     if int(q[1]) < n * 15: sys.exit(f'relevé trop maigre ({q[1]} mouvements) : à refaire')
-    d = {'mouvements': int(q[1]), 'image_prete_ms': float(q[2]), 'composition_et_ecran_ms': float(q[3]), 'jusqu_a_l_image_ms': float(q[4]), 'p99_ms': float(q[5]), 'maximum_ms': float(q[6])}
-    L.save('doigt', f'# Du geste à l\'image (ms)\n\nGestes simulés dans Réglages : ajouter le temps de la dalle (4,2 ms à 240 Hz, 2,1 à 480, 1 à 960).\n\n**Dispersion connue : 24 à 31 ms à réglages identiques, selon le rythme des gestes simulés. Ne comparer que des séries alternées d\'au moins 5 passages par réglage.**\n\n' + L.tab(['mesure', 'valeur'], d.items()), d)
+    d = {'mouvements': int(q[1]), 'image_prete_ms': float(q[2]), 'composition_et_ecran_ms': float(q[3]), 'jusqu_a_l_image_ms': float(q[4]), 'p99_ms': float(q[5]), 'maximum_ms': float(q[6]), 'mediane_ms': float(q[7]), 'images_en_file_%': float(q[8])}
+    L.save('doigt', f'# Du geste à l\'image (ms)\n\nGestes simulés dans Réglages : ajouter le temps de la dalle (4,2 ms à 240 Hz, 2,1 à 480, 1 à 960).\n\n' + L.tab(['mesure', 'valeur'], d.items()), d)
 
 def java(proc):
     """Tas Java : classes qui prennent le plus de place (copie faite par ART, rien d'autre n'est lu)."""

@@ -27,7 +27,7 @@ Elle répond à trois questions : **où part le temps, qui fait attendre qui, et
 | `labo.py bus [s]` | Mémoire vive, cache système, L3 |
 | `labo.py energie [s]`, `labo.py puce [s]` | Puissance de la batterie ; sommeil de la puce et des sous-systèmes |
 | `labo.py pilotes` | Pilotes en attente, erreurs mémoire (KFENCE), tampons, alertes du noyau |
-| `labo.py doigt [n]` | Du geste à l'image affichée, image par image |
+| `labo.py doigt [n] [hz]` | Du geste à l'image affichée, et part des images en file. Doigt simulé à rythme fixe par la vraie dalle (`doigt/geste.c`, à compiler vers `~/.cache/ares-labo/geste`). Dispersion entre passages identiques : 27 à 34 ms ; comparer en alternance, 6 passages par réglage au moins |
 | `labo.py java PROC` | Tas Java par classe (applis analysables seulement) |
 | `labo.py boite …`, `labo.py signalements` | Boîte noire, voir plus bas |
 | `labo.py verdict [dossier]` | Relevés comparés à `seuils.json` : 0 = bon, 1 = limite dépassée, 2 = rien de mesuré |
