@@ -26,6 +26,7 @@
   labo.py ordonnanceur [s]     délai entre « prête » et « sur un cœur » : histogramme et pires cas
   labo.py pilotes              santé du noyau : pilotes en attente, erreurs mémoire, tampons, alertes
   labo.py rapport [dossier]    tous les relevés dans une seule page
+  labo.py boite [lire [min]]   boîte noire : blocages notés en usage réel (allumer, eteindre, etat, seuils)
   labo.py verdict [dossier]    relevés comparés aux limites de seuils.json
   labo.py sources              ce que ce noyau laisse mesurer, et les angles morts
   labo.py tout                 noyau, materiel, puis memoire et appels de system_server, SystemUI, lanceur, surfaceflinger
@@ -35,7 +36,7 @@ PROC : nom ou pid. Lecture seule : aucun réglage changé, sondes retirées à l
 Les relevés portent des noms d'applis et des bouts de mémoire : ils restent sur ce PC."""
 import subprocess, sys, os, time, collections, re, json, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import goulots as G, profond as P, matiere as M
+import goulots as G, profond as P, matiere as M, boite as N
 sh, su = G.sh, G.su
 OUT = os.environ.get('LABO_OUT') or G.OUT
 KEY = ['system_server', 'com.android.systemui', 'com.android.launcher3', 'surfaceflinger']
@@ -187,7 +188,7 @@ def comparer(a, b):
             if isinstance(x[k], (int, float)) and isinstance(y.get(k), (int, float)) and abs(y[k] - x[k]) > max(.1 * abs(x[k]), .5): rows.append((f[:-5], k, x[k], y[k], f'{100 * (y[k] - x[k]) / x[k]:+.0f} %' if x[k] else 'nouveau'))
     print(tab(['rapport', 'mesure', 'avant', 'après', 'écart'], rows) if rows else 'aucun écart de plus de 10 %')
 
-CMD = dict(appels=appels, memoire=memoire, piles=piles, chaud=chaud, noyau=noyau, materiel=materiel, tout=tout, comparer=comparer, processeur=P.processeur, verrous=P.verrous, disque=P.disque, veille=P.veille, tas=P.tas, appli=P.appli, demarrage=P.demarrage, sources=P.sources, energie=M.energie, puce=M.puce, graphique=M.graphique, bus=M.bus, interruptions=M.interruptions, doigt=M.doigt, java=M.java, verdict=M.verdict, attente=M.attente, ordonnanceur=M.ordonnanceur, pilotes=M.pilotes, rapport=M.rapport)
+CMD = dict(appels=appels, memoire=memoire, piles=piles, chaud=chaud, noyau=noyau, materiel=materiel, tout=tout, comparer=comparer, processeur=P.processeur, verrous=P.verrous, disque=P.disque, veille=P.veille, tas=P.tas, appli=P.appli, demarrage=P.demarrage, sources=P.sources, energie=M.energie, puce=M.puce, graphique=M.graphique, bus=M.bus, interruptions=M.interruptions, doigt=M.doigt, java=M.java, verdict=M.verdict, attente=M.attente, ordonnanceur=M.ordonnanceur, pilotes=M.pilotes, rapport=M.rapport, boite=N.boite)
 if __name__ == '__main__':
     sys.modules['labo'] = sys.modules['__main__']; a = sys.argv[1:]
     if not a or a[0] not in (*CMD, 'gestes'): sys.exit(__doc__)
