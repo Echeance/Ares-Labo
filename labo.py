@@ -15,6 +15,18 @@
   labo.py tas PROC [s]         allocations natives, par fonction
   labo.py appli PAQUET [n]     ouverture à froid et à chaud, compilation, erreurs, mémoire, appels (déverrouillé)
   labo.py demarrage            étapes du dernier démarrage, services et pilotes lents
+  labo.py energie [s]          courant et puissance de la batterie
+  labo.py puce [s]             sommeil de la puce et des sous-systèmes
+  labo.py graphique [s]        carte graphique : travaux, attentes, fréquences, pannes
+  labo.py bus [s]              mémoire vive, cache système, L3 : fréquences et votes
+  labo.py interruptions [s]    durée de chaque interruption
+  labo.py doigt [n]            du geste à l'image (déverrouillé)
+  labo.py java PROC            tas Java par classe
+  labo.py attente PROC [s]     hors processeur : où un processus attend, avec sa pile
+  labo.py ordonnanceur [s]     délai entre « prête » et « sur un cœur » : histogramme et pires cas
+  labo.py pilotes              santé du noyau : pilotes en attente, erreurs mémoire, tampons, alertes
+  labo.py rapport [dossier]    tous les relevés dans une seule page
+  labo.py verdict [dossier]    relevés comparés aux limites de seuils.json
   labo.py sources              ce que ce noyau laisse mesurer, et les angles morts
   labo.py tout                 noyau, materiel, puis memoire et appels de system_server, SystemUI, lanceur, surfaceflinger
   labo.py comparer A B         écarts entre deux dossiers de résultats (A = référence)
@@ -23,7 +35,7 @@ PROC : nom ou pid. Lecture seule : aucun réglage changé, sondes retirées à l
 Les relevés portent des noms d'applis et des bouts de mémoire : ils restent sur ce PC."""
 import subprocess, sys, os, time, collections, re, json, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import goulots as G, profond as P
+import goulots as G, profond as P, matiere as M
 sh, su = G.sh, G.su
 OUT = os.environ.get('LABO_OUT') or G.OUT
 KEY = ['system_server', 'com.android.systemui', 'com.android.launcher3', 'surfaceflinger']
@@ -160,7 +172,7 @@ def materiel(s=8):
     save('materiel', md, d)
 
 def tout():
-    P.sources(); P.demarrage(); P.veille(); noyau(); materiel(); P.processeur(); P.verrous(); P.disque()
+    P.sources(); P.demarrage(); P.veille(); noyau(); materiel(); P.processeur(); P.verrous(); P.disque(); M.energie(5); M.puce(3); M.graphique(); M.bus(); M.interruptions(); M.ordonnanceur(); M.pilotes()
     for p in KEY:
         if sh(f'pidof {p}'): memoire(p); appels(p)
 
@@ -175,7 +187,7 @@ def comparer(a, b):
             if isinstance(x[k], (int, float)) and isinstance(y.get(k), (int, float)) and abs(y[k] - x[k]) > max(.1 * abs(x[k]), .5): rows.append((f[:-5], k, x[k], y[k], f'{100 * (y[k] - x[k]) / x[k]:+.0f} %' if x[k] else 'nouveau'))
     print(tab(['rapport', 'mesure', 'avant', 'après', 'écart'], rows) if rows else 'aucun écart de plus de 10 %')
 
-CMD = dict(appels=appels, memoire=memoire, piles=piles, chaud=chaud, noyau=noyau, materiel=materiel, tout=tout, comparer=comparer, processeur=P.processeur, verrous=P.verrous, disque=P.disque, veille=P.veille, tas=P.tas, appli=P.appli, demarrage=P.demarrage, sources=P.sources)
+CMD = dict(appels=appels, memoire=memoire, piles=piles, chaud=chaud, noyau=noyau, materiel=materiel, tout=tout, comparer=comparer, processeur=P.processeur, verrous=P.verrous, disque=P.disque, veille=P.veille, tas=P.tas, appli=P.appli, demarrage=P.demarrage, sources=P.sources, energie=M.energie, puce=M.puce, graphique=M.graphique, bus=M.bus, interruptions=M.interruptions, doigt=M.doigt, java=M.java, verdict=M.verdict, attente=M.attente, ordonnanceur=M.ordonnanceur, pilotes=M.pilotes, rapport=M.rapport)
 if __name__ == '__main__':
     sys.modules['labo'] = sys.modules['__main__']; a = sys.argv[1:]
     if not a or a[0] not in (*CMD, 'gestes'): sys.exit(__doc__)

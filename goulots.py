@@ -36,6 +36,7 @@ def cfg(ms, apps):
     return f'''buffers {{ size_kb: 131072 fill_policy: RING_BUFFER }}
 data_sources {{ config {{ name: "linux.ftrace" ftrace_config {{{ev}{at} atrace_apps: "*" }} }} }}
 data_sources {{ config {{ name: "linux.process_stats" process_stats_config {{ scan_all_processes_on_start: true }} }} }}
+data_sources {{ config {{ name: "android.surfaceflinger.frametimeline" }} }}
 duration_ms: {ms}
 '''
 
@@ -60,6 +61,7 @@ Q = [
  ('Travaux répétés (par image)', "select s.name, count(*) n, round(1.0*count(*)/(select count(*) from fr),2) par_image, round(sum(s.dur)/1e6/(select count(*) from fr),3) ms_par_image, round(max(s.dur)/1e6,1) max_ms from fr join thread_track tt on tt.utid=fr.utid join slice s on s.track_id=tt.id and s.ts>=fr.ts and s.ts<fr.ts+fr.dur and s.id!=fr.id where s.name not glob 'Choreographer#doFrame*' group by 1 having n>2 order by 4 desc limit 24;"),
  ('Appels bloquants à un autre processus', "select coalesce(dp.name,'?') vers, count(*) n, round(1.0*count(*)/(select count(*) from fr),2) par_image, round(sum(s.dur)/1e6/(select count(*) from fr),3) ms_par_image from fr join thread_track tt on tt.utid=fr.utid join slice s on s.track_id=tt.id and s.ts>=fr.ts and s.ts<fr.ts+fr.dur and s.name='binder transaction' left join flow f on f.slice_out=s.id left join slice r on r.id=f.slice_in left join thread_track rt on rt.id=r.track_id left join thread dt on dt.utid=rt.utid left join process dp on dp.upid=dt.upid group by 1 order by 4 desc limit 10;"),
  ('Verrous attendus (toute la trace)', "select substr(s.name,1,150) verrou, count(*) n, round(sum(s.dur)/1e6,2) total_ms, round(max(s.dur)/1e6,2) max_ms from slice s join thread_track tt on s.track_id=tt.id join thread t using(utid) where t.upid in (select distinct upid from fr) and (s.name glob '*contention*' or s.name glob 'Lock contention*') group by 1 order by 3 desc limit 10;"),
+ ('À qui la faute (chronologie des images d’Android : appli, SurfaceFlinger ou écran)', "select jank_type cause, count(*) images, round(avg(dur)/1e6,2) moy_ms, round(max(dur)/1e6,1) max_ms from actual_frame_timeline_slice where upid in (select distinct upid from fr) group by 1 order by 2 desc limit 10;"),
  ('Les 6 pires images et leur plus long morceau', "select round(fr.dur/1e6,1) ms, (select group_concat(substr(x.name,1,70)||' '||round(x.dur/1e6,1),' > ') from (select s.name,s.dur from slice s join thread_track tt on s.track_id=tt.id where tt.utid=fr.utid and s.ts>=fr.ts and s.ts<fr.ts+fr.dur and s.id!=fr.id and s.dur>1500000 and s.name not glob 'Choreographer#doFrame*' order by s.dur desc limit 5) x) morceaux from fr order by fr.dur desc limit 6;"),
 ]
 NR = {}

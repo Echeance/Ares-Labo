@@ -1,0 +1,17 @@
+[
+ {"rapport": "noyau", "mesure": "attente_moyenne_us", "max": 60, "nom": "attente moyenne d'une tâche avant un cœur (µs)"},
+ {"rapport": "noyau", "mesure": "allocstall_normal_par_s", "max": 0, "nom": "blocages par manque de mémoire"},
+ {"rapport": "noyau", "mesure": "pswpout_par_s", "max": 200, "nom": "pages envoyées en échange par s"},
+ {"rapport": "interruptions", "mesure": "max_us", "max": 2000, "nom": "plus longue interruption (µs)"},
+ {"rapport": "interruptions", "mesure": "temps_processeur_%", "max": 3, "nom": "part du processeur prise par les interruptions"},
+ {"rapport": "verrous", "mesure": "p99_us", "max": 3000, "nom": "attente d'un verrou du noyau, p99 (µs)"},
+ {"rapport": "disque", "mesure": "lecture p99 ms", "max": 5, "nom": "lecture, p99 (ms)"},
+ {"rapport": "graphique", "mesure": "pannes", "max": 0, "nom": "pannes de la carte graphique"},
+ {"rapport": "graphique", "mesure": "duree_p99_ms", "max": 8.3, "nom": "travail graphique, p99 (ms)"},
+ {"rapport": "graphique", "mesure": "bride_thermique", "max": 0, "nom": "bride thermique de la carte graphique"},
+ {"rapport": "materiel", "mesure": "plafond_bride_7", "max": 0, "nom": "grand cœur bridé"},
+ {"rapport": "demarrage", "mesure": "boot_progress_ams_ready", "max": 11000, "nom": "système prêt au démarrage (ms)"},
+ {"rapport": "doigt", "mesure": "jusqu_a_l_image_ms", "max": 25, "nom": "du geste à l'image (ms)"},
+ {"rapport": "memoire_com.android.systemui", "mesure": "total_ko", "max": 450000, "nom": "mémoire de SystemUI (Ko)"},
+ {"rapport": "memoire_system_server", "mesure": "total_ko", "max": 600000, "nom": "mémoire de system_server (Ko)"}
+]
