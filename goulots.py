@@ -109,7 +109,11 @@ if __name__ == '__main__':
     if 'isKeyguardShowing=true' in sh('dumpsys window'): sys.exit('téléphone verrouillé')
     os.makedirs(OUT, exist_ok=True); old = sh('getprop persist.traced.enable') or '0'
     try:
-        su('setprop persist.traced.enable 1'); probe('p:labo_sys do_el0_svc nr=+64(%x0):u32'); time.sleep(1.5)
+        su('setprop persist.traced.enable 1'); probe('p:labo_sys do_el0_svc nr=+64(%x0):u32')
+        for _ in range(40):  # SurfaceFlinger met jusqu'à 2,5 s à se déclarer : avant, ses images manqueraient
+            if 'android.surfaceflinger.frametimeline' in su('perfetto --query 2>/dev/null'): break
+            time.sleep(.25)
+        else: sys.exit("SurfaceFlinger ne répond pas à l'enregistreur")
         for x in todo: record(x)
     finally:
         probe('-:kprobes/labo_sys'); su(f'setprop persist.traced.enable {old}; rm -f /data/local/tmp/goulots.cfg'); sh('input keyevent HOME')

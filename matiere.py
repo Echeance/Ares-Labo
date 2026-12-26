@@ -151,6 +151,7 @@ def doigt(n=6):
     """Du mouvement envoyé par Android à l'image montrée. Gestes simulés : la dalle tactile elle-même n'est pas comptée. Déverrouillé."""
     L = outils(); n = int(n)
     if 'isKeyguardShowing=true' in L.sh('dumpsys window'): sys.exit('téléphone verrouillé')
+    if 'mWakefulness=Awake' not in L.sh('dumpsys power'): sys.exit('écran éteint')
     A = 'com.android.settings'; T = '/data/misc/perfetto-traces/labo_doigt.pftrace'; old = L.sh('getprop persist.traced.enable') or '0'; ms = 2500 + n * 1300
     cfg = f'''buffers {{ size_kb: 65536 }}
 data_sources {{ config {{ name: "linux.ftrace" ftrace_config {{ ftrace_events: "sched/sched_switch" atrace_categories: "input" atrace_categories: "view" atrace_categories: "gfx" atrace_apps: "*" }} }} }}
@@ -159,25 +160,31 @@ data_sources {{ config {{ name: "linux.process_stats" process_stats_config {{ sc
 duration_ms: {ms}
 '''
     try:
-        L.script('setprop persist.traced.enable 1; sleep 1.5'); L.sh('input keyevent HOME; am start -W -a android.settings.SETTINGS; sleep 1')
-        p = subprocess.Popen(['adb', 'shell', f'perfetto --txt -c - -o {T} >/dev/null 2>&1'], stdin=subprocess.PIPE, text=True); p.stdin.write(cfg); p.stdin.close(); time.sleep(1)
-        L.sh('; '.join(['input swipe 550 1900 550 700 250; sleep .35; input swipe 550 700 550 1900 250; sleep .35'] * n)); p.wait(60); f = L.fetch(T)
+        L.enregistreur(); L.sh('input keyevent HOME; am start -W -a android.settings.SETTINGS; sleep 1')
+        q = subprocess.run(['adb', 'shell', f'perfetto --background-wait --txt -c - -o {T}'], input=cfg, capture_output=True, text=True, timeout=30).stdout.split()  # rend la main quand tout est vraiment lancé
+        if not q or not q[-1].isdigit(): sys.exit('enregistrement refusé par perfetto')
+        end = time.time() + ms / 1000 + 1
+        L.sh('; '.join(['input swipe 550 1900 550 700 250; sleep .35; input swipe 550 700 550 1900 250; sleep .35'] * n)); time.sleep(max(0, end - time.time())); f = L.fetch(T)
     finally: L.script(f'setprop persist.traced.enable {old}'); L.sh('input keyevent HOME')
-    try: o = subprocess.run([L.G.TP, 'query', f, "include perfetto module android.input; select process_name, event_action, count(*) n, round(avg(dispatch_latency_dur)/1e6,2) remise, round(avg(handling_latency_dur)/1e6,2) traitement, round(avg(end_to_end_latency_dur)/1e6,2) jusqu_a_l_image, round(max(end_to_end_latency_dur)/1e6,2) maxi from android_input_events group by 1,2 order by 3 desc limit 12;"], capture_output=True, text=True).stdout
-    finally: os.unlink(f)
-    rows = '\n'.join(x for x in o.splitlines() if x.startswith('|')); d = {}
-    for l in rows.splitlines():
-        q = [x.strip() for x in l.strip('|').split('|')]
-        if q[0] == A and 'MOVE' in q[1] and q[5] not in ('NULL', ''): d = {'mouvements': int(q[2]), 'remise_ms': float(q[3]), 'traitement_ms': float(q[4]), 'jusqu_a_l_image_ms': float(q[5]), 'maximum_ms': float(q[6])}
-    if not d: rows += '\n\n**Délai jusqu\'à l\'image non relevé : la trace ne relie pas les gestes aux images.**'
-    L.save('doigt', f'# Du doigt à l\'écran (ms)\n\nGestes simulés : ajouter le temps de la dalle (4,2 ms à 240 Hz, 2,1 à 480, 1 à 960).\n\n{rows}\n', d)
+    try: o = subprocess.run([L.G.TP, 'query', f, """
+with g as (select str_split(str_split(s.name,'inputEventId=',1),')',0) id, cast(str_split(str_split(s.name,'vsyncId=',1),',',0) as int) image from slice s join thread_track tt on s.track_id=tt.id join thread t using(utid) join process p using(upid) where s.name glob 'frameTimelineInfo(*' and p.name='com.android.settings'),
+e as (select str_split(str_split(str_split(str_split(name,'id=0x',1),')',0),',',0),' ',0) x, min(ts) ts from slice where name glob '*id=0x*' and name not glob 'frameTimelineInfo*' group by 1),
+d as (select display_frame_token k, max(ts+dur) fin from actual_frame_timeline_slice where dur>0 and surface_frame_token is null group by 1),
+f as (select a.surface_frame_token k, max(d.fin) fin, max(a.ts+a.dur) debut from actual_frame_timeline_slice a join d on d.k=a.display_frame_token where a.dur>0 and a.surface_frame_token is not null group by 1)
+select 'mouvement' genre, count(*) n, round(avg(f.debut-e.ts)/1e6,2) avant_l_image, round(avg(f.fin-f.debut)/1e6,2) appli_et_ecran, round(avg(f.fin-e.ts)/1e6,2) jusqu_a_l_image, round(percentile(f.fin-e.ts,99)/1e6,2) p99, round(max(f.fin-e.ts)/1e6,2) maxi from g join e on e.x=replace(g.id,'0x','') join f on f.k=g.image where g.id!='0x0';"""], capture_output=True, text=True); o = o.stdout or o.stderr
+    finally: os.unlink(f) if not os.environ.get('LABO_GARDER') else os.replace(f, os.environ['LABO_GARDER'])
+    rows = '\n'.join(x for x in o.splitlines() if x.startswith('|')); q = [x.strip() for x in rows.splitlines()[-1].strip('|').split('|')] if rows else []
+    if len(q) < 7 or q[1] in ('0', 'NULL') or q[4] == 'NULL': sys.exit('délai non relevé : ' + (o[-600:] or 'trace vide'))
+    if int(q[1]) < n * 15: sys.exit(f'relevé trop maigre ({q[1]} mouvements) : à refaire')
+    d = {'mouvements': int(q[1]), 'image_prete_ms': float(q[2]), 'composition_et_ecran_ms': float(q[3]), 'jusqu_a_l_image_ms': float(q[4]), 'p99_ms': float(q[5]), 'maximum_ms': float(q[6])}
+    L.save('doigt', f'# Du geste à l\'image (ms)\n\nGestes simulés dans Réglages : ajouter le temps de la dalle (4,2 ms à 240 Hz, 2,1 à 480, 1 à 960).\n\n**Dispersion connue : 24 à 31 ms à réglages identiques, selon le rythme des gestes simulés. Ne comparer que des séries alternées d\'au moins 5 passages par réglage.**\n\n' + L.tab(['mesure', 'valeur'], d.items()), d)
 
 def java(proc):
     """Tas Java : classes qui prennent le plus de place (copie faite par ART, rien d'autre n'est lu)."""
     L = outils(); p = L.pid(proc); name = L.script(f"tr '\\0' ' ' < /proc/{p}/cmdline").split()[0]; T = '/data/misc/perfetto-traces/labo_java.pftrace'; old = L.sh('getprop persist.traced.enable') or '0'
     cfg = f'buffers {{ size_kb: 262144 }}\ndata_sources {{ config {{ name: "android.java_hprof" java_hprof_config {{ process_cmdline: "{name}" dump_smaps: true }} }} }}\nduration_ms: 12000\n'
     try:
-        L.script('setprop persist.traced.enable 1; sleep 1.5'); subprocess.run(['adb', 'shell', f'perfetto --txt -c - -o {T}'], input=cfg, capture_output=True, text=True, timeout=60); f = L.fetch(T)
+        L.enregistreur(); subprocess.run(['adb', 'shell', f'perfetto --txt -c - -o {T}'], input=cfg, capture_output=True, text=True, timeout=60); f = L.fetch(T)
     finally: L.script(f'setprop persist.traced.enable {old}')
     try: o = subprocess.run([L.G.TP, 'query', f, "select coalesce(c.deobfuscated_name,c.name) classe, count(*) objets, sum(o.self_size)/1024 ko, sum(case when o.reachable then 0 else o.self_size end)/1024 ko_a_liberer from heap_graph_object o join heap_graph_class c on o.type_id=c.id group by 1 order by 3 desc limit 45;"], capture_output=True, text=True).stdout
     finally: os.unlink(f)
@@ -194,4 +201,4 @@ def verdict(dossier=None):
         f = f'{D}/{r["rapport"]}.json'; v = json.load(open(f)).get(r['mesure']) if os.path.exists(f) else None
         ok = None if v is None else (v <= r['max'] if 'max' in r else True) and (v >= r['min'] if 'min' in r else True); bad += ok is False
         rows.append(('NON MESURÉ' if ok is None else 'OK' if ok else '**À VOIR**', r['nom'], '' if v is None else v, ('≤ ' + str(r['max']) if 'max' in r else '') + ('≥ ' + str(r['min']) if 'min' in r else '')))
-    print(L.tab(['état', 'mesure', 'valeur', 'limite'], sorted(rows, key=lambda x: {'**': 0, 'NO': 1, 'OK': 2}[x[0][:2]]))); sys.exit(1 if bad else 0)
+    print(L.tab(['état', 'mesure', 'valeur', 'limite'], sorted(rows, key=lambda x: {'**': 0, 'NO': 1, 'OK': 2}[x[0][:2]]))); sys.exit(1 if bad else 2 if all(x[0] == 'NON MESURÉ' for x in rows) else 0)

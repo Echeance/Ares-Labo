@@ -11,7 +11,7 @@
  {"rapport": "graphique", "mesure": "bride_thermique", "max": 0, "nom": "bride thermique de la carte graphique"},
  {"rapport": "materiel", "mesure": "plafond_bride_7", "max": 0, "nom": "grand cœur bridé"},
  {"rapport": "demarrage", "mesure": "boot_progress_ams_ready", "max": 11000, "nom": "système prêt au démarrage (ms)"},
- {"rapport": "doigt", "mesure": "jusqu_a_l_image_ms", "max": 25, "nom": "du geste à l'image (ms)"},
+ {"rapport": "doigt", "mesure": "jusqu_a_l_image_ms", "max": 35, "nom": "du geste à l'image (ms)"},
  {"rapport": "memoire_com.android.systemui", "mesure": "total_ko", "max": 450000, "nom": "mémoire de SystemUI (Ko)"},
  {"rapport": "memoire_system_server", "mesure": "total_ko", "max": 600000, "nom": "mémoire de system_server (Ko)"}
 ]

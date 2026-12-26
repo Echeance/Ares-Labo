@@ -20,6 +20,18 @@ Elle répond à trois questions : **où part le temps, qui fait attendre qui, et
 | `labo.py appli PAQUET [n]` | Ouverture à froid et à chaud, compilation, erreurs, mémoire |
 | `labo.py demarrage` | Étapes du dernier démarrage |
 | `labo.py sources` | Ce que le noyau laisse mesurer, et les angles morts |
+| `labo.py attente PROC [s]` | Hors processeur : où un processus attend, avec sa pile (méthode « off-CPU » de Brendan Gregg) |
+| `labo.py ordonnanceur [s]` | Délai entre « prête » et « sur un cœur » : histogramme, pires tâches (idée de `runqlat`) |
+| `labo.py interruptions [s]` | Durée de chaque interruption |
+| `labo.py graphique [s]` | Carte graphique : travaux, attentes, fréquences, pannes |
+| `labo.py bus [s]` | Mémoire vive, cache système, L3 |
+| `labo.py energie [s]`, `labo.py puce [s]` | Puissance de la batterie ; sommeil de la puce et des sous-systèmes |
+| `labo.py pilotes` | Pilotes en attente, erreurs mémoire (KFENCE), tampons, alertes du noyau |
+| `labo.py doigt [n]` | Du geste à l'image affichée, image par image |
+| `labo.py java PROC` | Tas Java par classe (applis analysables seulement) |
+| `labo.py boite …`, `labo.py signalements` | Boîte noire, voir plus bas |
+| `labo.py verdict [dossier]` | Relevés comparés à `seuils.json` : 0 = bon, 1 = limite dépassée, 2 = rien de mesuré |
+| `labo.py rapport [dossier]` | Tous les relevés dans une seule page HTML |
 | `labo.py tout` | Tour complet du système |
 | `labo.py comparer A B` | Écarts de plus de 10 % entre deux relevés |
 
@@ -39,3 +51,11 @@ Téléphone en root (KernelSU), `adb`, Python 3, simpleperf du NDK et `trace_pro
 
 ## Essais
 `python3 tests/essais.py` : refus compris, sans téléphone pour les quatre premiers.
+
+## Boîte noire
+`boite/` : un programme eBPF que le noyau vérifie avant de l'accepter. Il compte **toutes** les attentes par processus et par appel système depuis l'allumage, et garde le détail des 32 768 dernières attentes anormales : quand, quel fil, dans quel appel, et **qui l'a débloqué**. Rien n'est écrit et aucun programme ne tourne.
+
+- Coût mesuré (RedMagic 10 Air, noyau 7.3) : 0 ns par appel système, 0,2 µs par changement de tâche, soit 0,2 % d'un cœur en plein défilement. Images en retard : aucun écart (3 passages avec, 3 sans). Environ 7 Mo de mémoire.
+- Pourquoi ne pas tout écrire : 78 000 appels système par seconde en défilant, soit environ 25 Go par heure.
+- Fabrication : `boite/construire.sh VMLINUX.BTF SORTIE`. Épreuve : `EPREUVE=… boite/essai.py` (attente, calcul et repos de durées connues).
+- Limites : les fils binder ne sont détaillés que hors `ioctl` et `futex` ; pas de pile d'appels. Le binaire est sous GPL-2.0 (libelf).

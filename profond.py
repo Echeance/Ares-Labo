@@ -85,7 +85,7 @@ def tas(proc, s=8):
     L = outils(); p = L.pid(proc); s = float(s); name = L.script(f"tr '\\0' ' ' < /proc/{p}/cmdline").split()[0]; T = '/data/misc/perfetto-traces/labo_tas.pftrace'; old = L.sh('getprop persist.traced.enable') or '0'
     cfg = f'buffers {{ size_kb: 65536 }}\ndata_sources {{ config {{ name: "android.heapprofd" heapprofd_config {{ sampling_interval_bytes: 4096 process_cmdline: "{name}" shmem_size_bytes: 8388608 block_client: true }} }} }}\nduration_ms: {int(s * 1000)}\n'
     try:
-        L.script('setprop persist.traced.enable 1; sleep 1.5')
+        L.enregistreur()
         subprocess.run(['adb', 'shell', f'perfetto --txt -c - -o {T}'], input=cfg, capture_output=True, text=True, timeout=s + 40); f = L.fetch(T)
     finally: L.script(f'setprop persist.traced.enable {old}')
     try: o = subprocess.run([L.G.TP, 'query', f, "select coalesce(f.deobfuscated_name,f.name,'?') fonction, m.name biblio, sum(a.count) nombre, sum(a.size)/1024 ko_gardes, sum(case when a.size>0 then a.size else 0 end)/1024 ko_demandes from heap_profile_allocation a join stack_profile_callsite c on a.callsite_id=c.id join stack_profile_frame f on c.frame_id=f.id join stack_profile_mapping m on f.mapping=m.id group by 1,2 order by 5 desc limit 40;"], capture_output=True, text=True).stdout
