@@ -56,7 +56,7 @@ Téléphone en root (KernelSU), `adb`, Python 3, simpleperf du NDK et `trace_pro
 
 ## Secours EDL
 `edl/` vérifie que le firehose du téléphone est accepté, avant d'en avoir besoin : lecture en mode 9008, comparée aux sommes relevées sous Android.
-Prouvé en lecture sur le RedMagic 10 Air le 29/12/2026. Installation, garanties, pannes et ajout d'un téléphone : [edl/README.md](edl/README.md).
+Prouvé en lecture sur le RedMagic 10 Air le 29/12/2026. Le firehose fourni est un fichier propriétaire de ZTE et Qualcomm, public, tiré de la « ZTE Family Toolbox » 1.2.8 ; la licence du dépôt ne le couvre pas. Installation, garanties, pannes et ajout d'un téléphone : [edl/README.md](edl/README.md).
 
 ## Boîte noire
 `boite/` : un programme eBPF que le noyau vérifie avant de l'accepter. Il compte **toutes** les attentes par processus et par appel système depuis l'allumage, et garde le détail des 32 768 dernières attentes anormales : quand, quel fil, dans quel appel, et **qui l'a débloqué**. Rien n'est écrit et aucun programme ne tourne.
@@ -65,3 +65,6 @@ Prouvé en lecture sur le RedMagic 10 Air le 29/12/2026. Installation, garanties
 - Pourquoi ne pas tout écrire : 78 000 appels système par seconde en défilant, soit environ 25 Go par heure.
 - Fabrication : `boite/construire.sh VMLINUX.BTF SORTIE`. Épreuve : `EPREUVE=… boite/essai.py` (attente, calcul et repos de durées connues).
 - Limites : les fils binder ne sont détaillés que hors `ioctl` et `futex` ; pas de pile d'appels. Le binaire est sous GPL-2.0 (libelf).
+
+## Licence
+Apache-2.0 (voir `LICENSE`), sauf : `boite/boite.bpf.c` et le binaire de la boîte noire, GPL-2.0 ; `edl/qdl_zte.patch`, BSD-3 comme qdl ; `edl/firehose/`, propriétaire, hors licence.

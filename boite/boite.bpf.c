@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 // Boîte noire : suit chaque endormissement, ne garde le détail que des attentes anormales des fils qui dessinent ou répondent.
 // Rien n'est écrit sur le stockage et aucun programme ne tourne : tout vit dans des tables du noyau.
 #include "vmlinux.h"

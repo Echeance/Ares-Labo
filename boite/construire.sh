@@ -2,7 +2,7 @@
 # construire.sh VMLINUX.BTF SORTIE : fabrique « boite » pour le téléphone (libbpf et libelf statiques, prises dans les sources d'Android).
 # Licence du binaire : GPL-2.0, à cause de libelf. SOURCES et CC peuvent être donnés.
 set -euo pipefail; cd "$(dirname "$0")"; W=$(mktemp -d); trap 'rm -r "$W"' EXIT
-X=${SOURCES:-/run/media/echeance/HDD/Developpement-HDD/RM10Air/NX779J_crDroid17/sources}/external; E=$X/elfutils
+X=${SOURCES:?chemin des sources Android}/external; E=$X/elfutils
 CC=${CC:-$HOME/Developpement-SSD/RM10Air/travail_llm/ndk/android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang}; AR=${CC%/*}/llvm-ar
 C=${CACHE:-$HOME/.cache/ares-labo/boite}; mkdir -p "$C"; ln -s "$X/libbpf/src" "$W/bpf"
 if [ ! -s "$C/libdeps.a" ]; then

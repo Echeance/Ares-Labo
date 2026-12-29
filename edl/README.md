@@ -28,13 +28,15 @@ Le journal contient le numéro de série du téléphone : ne pas le publier.
 | Pièce | Où | Comment |
 |---|---|---|
 | `qdl` modifié | `edl/prive/qdl` | `edl/construire.sh` (git, meson, ninja, compilateur C, libusb et libxml2) |
-| Firehose | `edl/prive/prog_firehose_NX779J.elf` | à fournir soi-même, voir ci-dessous |
+| Firehose du NX779J | `edl/firehose/prog_firehose_NX779J.elf` | fourni, voir « Origine du firehose » |
 | Accès USB | `/etc/udev/rules.d/` | `sudo cp edl/60-edl.rules /etc/udev/rules.d/ && sudo udevadm control --reload` |
 | Android | | débogage USB, root, `adb` |
 
-**Le firehose n'est pas dans le dépôt.** C'est un fichier propriétaire de ZTE. `edl/prive/` est ignoré par git : la copie reste sur ce PC.
-Celui du NX779J se trouve dans la « ZTE Family Toolbox » 1.2.8, fichier `bin/res/NX779J/devprg`. Le copier sous le nom indiqué.
-Sa somme SHA-256 est dans `edl/NX779J.json` ; tout autre fichier est refusé.
+### Origine du firehose
+`prog_firehose_NX779J.elf` est un **fichier propriétaire de ZTE et Qualcomm**, fourni ici tel quel, sous forme compilée. Nous n'en avons ni le code source ni les droits.
+Il circule publiquement : il vient de la « **ZTE Family Toolbox** » 1.2.8, fichier `bin/res/NX779J/devprg`, renommé sans autre changement.
+**La licence de ce dépôt ne s'applique pas à lui.** Il est là pour l'interopérabilité et la réparation ; il sera retiré si son ayant droit le demande.
+SHA-256 : `66bf38f45843afbd0185baedced44a4d85d6fbd41c683107d70390afc2a12984`. Tout fichier différent est refusé.
 
 ## Pourquoi `qdl` est modifié
 Le `qdl` d'origine répète la commande `configure` toutes les 0,1 s jusqu'à la réponse. Le firehose ZTE ouvre le stockage à chaque fois et finit par
@@ -65,4 +67,4 @@ Ce n'est pas automatisé, exprès. Avoir d'abord les images d'origine **du même
 Ne jamais écrire `xbl`, `tz` ou les données sans être certain que ce sont elles, en panne. L'écriture n'a jamais été essayée ici.
 
 ## Essais
-`python3 tests/essais.py` : 15 essais EDL, presque tous de refus, sans toucher au téléphone.
+`python3 tests/essais.py` : 17 essais EDL, presque tous de refus, sans toucher au téléphone.

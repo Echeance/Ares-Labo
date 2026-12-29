@@ -27,9 +27,9 @@ ok('EDL : autre téléphone refusé', refuse(edl.profil, 'NX769J')); ok('EDL : m
 for n in ('userdata', 'persist', 'modemst1', 'abl_b', 'abl_a;reboot', '--storage=nand'): ok(f'EDL : « {n} » refusée', refuse(edl.demandees, P7, [n]))
 ok('EDL : essai par défaut', edl.demandees(P7, []) == P7['essai']); ok('EDL : commande d’écriture inexistante', refuse(edl.edl, 'ecrire', 'abl_a'))
 edl.PRIVE = tempfile.mkdtemp(); ok('EDL : qdl absent, refus', refuse(edl.outils, P7)); open(edl.PRIVE + '/qdl', 'w').close(); os.chmod(edl.PRIVE + '/qdl', 0o755)
-open(f"{edl.PRIVE}/{P7['firehose']}", 'w').write('faux'); ok('EDL : firehose modifié refusé', refuse(edl.outils, P7))
+ok('EDL : firehose fourni reconnu', edl.outils(P7)[1].endswith(P7['firehose'])); edl.FIREHOSE = edl.PRIVE; ok('EDL : firehose absent, refus', refuse(edl.outils, P7)); open(f"{edl.PRIVE}/{P7['firehose']}", 'w').write('faux'); ok('EDL : firehose modifié refusé', refuse(edl.outils, P7))
 ok('EDL : aucun ordre d’écriture dans le code', not re.search(r"\[q[^\]]*'(write|erase|flash)'|cmd \+= \['(write|erase)'", open(f'{R}/edl.py').read()))
-ok('EDL : firehose hors du dépôt', not subprocess.run(['git', '-C', R, 'ls-files', 'edl/prive', '*.elf', '*.mbn'], capture_output=True, text=True).stdout and not subprocess.run(['git', '-C', R, 'check-ignore', '-q', 'edl/prive/qdl']).returncode)
+ok('EDL : qdl compilé et journaux hors du dépôt', not subprocess.run(['git', '-C', R, 'ls-files', 'edl/prive', '*.img', '*journal*.txt'], capture_output=True, text=True).stdout and not subprocess.run(['git', '-C', R, 'check-ignore', '-q', 'edl/prive/qdl']).returncode)
 d = boite.lire('T\t1\t2\t3\nF\tabc\nZ\t1\n'); ok('boîte : lignes abîmées comptées', d[4] == 2 and not d[2]); ok('boîte : blocages regroupés', len(boite.episodes([(100, 10, 1), (150, 20, 1), (9e9, 5, 1)])) == 2); ok('statistiques d’une liste vide', matiere.quant([]) == (0, 0, 0, 0))
 if subprocess.run(['adb', 'get-state'], capture_output=True).returncode: sys.exit(ko)
 sh = lambda c: subprocess.run(['adb', 'shell', 'su', '-c', 'sh'], input=c, capture_output=True, text=True).stdout

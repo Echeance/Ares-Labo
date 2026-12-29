@@ -1,6 +1,6 @@
 """Mode EDL (9008) : dire si le firehose d'un téléphone marche, SANS JAMAIS écrire. Aucune commande d'écriture n'existe ici."""
 import glob, hashlib, json, os, re, subprocess, sys, tempfile, time
-ICI = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'edl'); PRIVE = os.environ.get('LABO_EDL_PRIVE', f'{ICI}/prive')
+ICI = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'edl'); PRIVE = os.environ.get('LABO_EDL_PRIVE', f'{ICI}/prive'); FIREHOSE = os.environ.get('LABO_EDL_FIREHOSE', f'{ICI}/firehose')
 AIDE = "labo.py edl [etat | lire [PARTITION…] | sortir]"
 def sh(*a, t=20):
     try: r = subprocess.run(a, capture_output=True, text=True, timeout=t); return r.returncode, r.stdout.strip()
@@ -17,7 +17,7 @@ def profil(modele):
     if not re.fullmatch(r'\w+', modele or '') or not os.path.exists(f'{ICI}/{modele}.json'): sys.exit(f"modèle « {modele} » sans profil dans edl/ : refus. Un firehose ne vaut que pour le téléphone prévu.")
     return json.load(open(f'{ICI}/{modele}.json'))
 def outils(p):
-    q, f = f'{PRIVE}/qdl', f"{PRIVE}/{p['firehose']}"
+    q, f = f'{PRIVE}/qdl', f"{FIREHOSE}/{p['firehose']}"
     if not os.access(q, os.X_OK): sys.exit('qdl absent : lancer edl/construire.sh')
     if not os.path.exists(f): sys.exit(f"firehose absent : le placer dans {f}")
     if somme(f) != p['sha256']: sys.exit('firehose différent de celui qui a été essayé : refus')
