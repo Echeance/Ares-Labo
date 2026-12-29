@@ -1,0 +1,20 @@
+diff --git a/src/firehose.c b/src/firehose.c
+index e36befc..3b60dd7 100644
+--- a/src/firehose.c
++++ b/src/firehose.c
+@@ -556,11 +556,14 @@ static int firehose_send_configure(struct qdl_device *qdl, size_t payload_size,
+ 	xml_setpropf(node, "Verbose", "%d", 0);
+ 	xml_setpropf(node, "ZlpAwareHost", "%d", qdl->zlp_aware_host);
+ 	xml_setpropf(node, "SkipStorageInit", "%d", skip_storage_init);
++	xml_setpropf(node, "AlwaysValidate", "%d", 0);
++	xml_setpropf(node, "MaxDigestTableSizeInBytes", "%d", 8192);
++	xml_setpropf(node, "Oem", "%s", "ZTE");
+ 
+ 	firehose_write(qdl, doc);
+ 	xmlFreeDoc(doc);
+ 
+-	return firehose_read(qdl, 100, firehose_configure_response_parser, max_payload_size);
++	return firehose_read(qdl, 15000, firehose_configure_response_parser, max_payload_size);
+ }
+ 
+ static int firehose_try_configure(struct qdl_device *qdl, bool skip_storage_init,

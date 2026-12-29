@@ -5,3 +5,6 @@ __pycache__/
 *.sys
 *.hprof
 resultats/
+edl/prive/
+*.elf
+*.mbn

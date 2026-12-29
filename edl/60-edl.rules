@@ -1,0 +1,2 @@
+# Téléphone Qualcomm en mode EDL (05c6:9008) : accès pour l'utilisateur connecté au PC
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="05c6", ATTR{idProduct}=="9008", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"

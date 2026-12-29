@@ -27,6 +27,7 @@
   labo.py pilotes              santé du noyau : pilotes en attente, erreurs mémoire, tampons, alertes
   labo.py rapport [dossier]    tous les relevés dans une seule page
   labo.py boite [lire [min]]   boîte noire : blocages notés en usage réel (allumer, eteindre, etat, seuils)
+  labo.py edl [etat|lire|sortir]   mode de secours Qualcomm : le firehose marche-t-il ? lecture seule, redémarre le téléphone
   labo.py signalements [NOM|dernier]   moments rangés par la tuile « J'ai vu un problème »
   labo.py verdict [dossier]    relevés comparés aux limites de seuils.json
   labo.py sources              ce que ce noyau laisse mesurer, et les angles morts
@@ -37,7 +38,7 @@ PROC : nom ou pid. Lecture seule : aucun réglage changé, sondes retirées à l
 Les relevés portent des noms d'applis et des bouts de mémoire : ils restent sur ce PC."""
 import subprocess, sys, os, time, collections, re, json, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import goulots as G, profond as P, matiere as M, boite as N
+import goulots as G, profond as P, matiere as M, boite as N, edl as E
 sh, su = G.sh, G.su
 OUT = os.environ.get('LABO_OUT') or G.OUT
 KEY = ['system_server', 'com.android.systemui', 'com.android.launcher3', 'surfaceflinger']
@@ -189,7 +190,7 @@ def comparer(a, b):
             if isinstance(x[k], (int, float)) and isinstance(y.get(k), (int, float)) and abs(y[k] - x[k]) > max(.1 * abs(x[k]), .5): rows.append((f[:-5], k, x[k], y[k], f'{100 * (y[k] - x[k]) / x[k]:+.0f} %' if x[k] else 'nouveau'))
     print(tab(['rapport', 'mesure', 'avant', 'après', 'écart'], rows) if rows else 'aucun écart de plus de 10 %')
 
-CMD = dict(appels=appels, memoire=memoire, piles=piles, chaud=chaud, noyau=noyau, materiel=materiel, tout=tout, comparer=comparer, processeur=P.processeur, verrous=P.verrous, disque=P.disque, veille=P.veille, tas=P.tas, appli=P.appli, demarrage=P.demarrage, sources=P.sources, energie=M.energie, puce=M.puce, graphique=M.graphique, bus=M.bus, interruptions=M.interruptions, doigt=M.doigt, java=M.java, verdict=M.verdict, attente=M.attente, ordonnanceur=M.ordonnanceur, pilotes=M.pilotes, rapport=M.rapport, boite=N.boite, signalements=N.signalements)
+CMD = dict(edl=E.edl, appels=appels, memoire=memoire, piles=piles, chaud=chaud, noyau=noyau, materiel=materiel, tout=tout, comparer=comparer, processeur=P.processeur, verrous=P.verrous, disque=P.disque, veille=P.veille, tas=P.tas, appli=P.appli, demarrage=P.demarrage, sources=P.sources, energie=M.energie, puce=M.puce, graphique=M.graphique, bus=M.bus, interruptions=M.interruptions, doigt=M.doigt, java=M.java, verdict=M.verdict, attente=M.attente, ordonnanceur=M.ordonnanceur, pilotes=M.pilotes, rapport=M.rapport, boite=N.boite, signalements=N.signalements)
 def enregistreur():
     """Allume l'enregistreur et attend que SurfaceFlinger s'y soit déclaré (jusqu'à 2,5 s) : avant, ses images manqueraient."""
     o = script('setprop persist.traced.enable 1; i=0; while [ $i -lt 80 ]; do perfetto --query 2>/dev/null | grep -q android.surfaceflinger.frametimeline && { echo PRET; break; }; sleep .25; i=$((i+1)); done')

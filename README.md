@@ -30,6 +30,7 @@ Elle répond à trois questions : **où part le temps, qui fait attendre qui, et
 | `labo.py doigt [n] [hz]` | Du geste à l'image affichée, et part des images en file. Doigt simulé à rythme fixe par la vraie dalle (`doigt/geste.c`, à compiler vers `~/.cache/ares-labo/geste`). Dispersion entre passages identiques : 27 à 34 ms ; comparer en alternance, 6 passages par réglage au moins |
 | `labo.py java PROC` | Tas Java par classe (applis analysables seulement) |
 | `labo.py boite …`, `labo.py signalements` | Boîte noire, voir plus bas |
+| `labo.py edl [etat\|lire\|sortir]` | Mode de secours Qualcomm : le firehose du téléphone marche-t-il ? Lecture seule. **Redémarre le téléphone** |
 | `labo.py verdict [dossier]` | Relevés comparés à `seuils.json` : 0 = bon, 1 = limite dépassée, 2 = rien de mesuré |
 | `labo.py rapport [dossier]` | Tous les relevés dans une seule page HTML |
 | `labo.py tout` | Tour complet du système |
@@ -42,6 +43,7 @@ Téléphone en root (KernelSU), `adb`, Python 3, simpleperf du NDK et `trace_pro
 `LABO_SIMPLEPERF`, `LABO_TRACE_PROCESSOR`, `LABO_OUT` (dossier des résultats).
 
 ## Règles
+- `edl lire` est la seule commande qui redémarre le téléphone.
 - Lecture seule : aucun réglage n'est modifié durablement, sondes et fichiers sont retirés à la fin.
 - Les relevés contiennent des noms d'applis et des données privées : ils ne sont ni commités ni envoyés.
 - Une commande à la fois : deux mesures en même temps se faussent l'une l'autre.
@@ -50,7 +52,11 @@ Téléphone en root (KernelSU), `adb`, Python 3, simpleperf du NDK et `trace_pro
 `noyaux/` compare plusieurs noyaux (deux tours en ordre inversé) : `comparer.sh`, `mesurer.py`, programme de mesure `noyau.c`.
 
 ## Essais
-`python3 tests/essais.py` : refus compris, sans téléphone pour les quatre premiers.
+`python3 tests/essais.py` : refus compris, les premiers sans téléphone.
+
+## Secours EDL
+`edl/` vérifie que le firehose du téléphone est accepté, avant d'en avoir besoin : lecture en mode 9008, comparée aux sommes relevées sous Android.
+Prouvé en lecture sur le RedMagic 10 Air le 29/12/2026. Installation, garanties, pannes et ajout d'un téléphone : [edl/README.md](edl/README.md).
 
 ## Boîte noire
 `boite/` : un programme eBPF que le noyau vérifie avant de l'accepter. Il compte **toutes** les attentes par processus et par appel système depuis l'allumage, et garde le détail des 32 768 dernières attentes anormales : quand, quel fil, dans quel appel, et **qui l'a débloqué**. Rien n'est écrit et aucun programme ne tourne.

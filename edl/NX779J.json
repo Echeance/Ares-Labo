@@ -1,0 +1,4 @@
+{"nom": "RedMagic 10 Air", "puce": "SM8650", "memoire": "ufs",
+ "firehose": "prog_firehose_NX779J.elf", "sha256": "66bf38f45843afbd0185baedced44a4d85d6fbd41c683107d70390afc2a12984",
+ "lisibles": ["abl_a", "dtbo_a", "vbmeta_a", "vbmeta_system_a", "boot_a", "init_boot_a", "vendor_boot_a", "xbl_a", "xbl_config_a", "tz_a"],
+ "essai": ["abl_a", "dtbo_a", "vbmeta_a"]}
