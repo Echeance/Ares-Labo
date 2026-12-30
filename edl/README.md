@@ -1,7 +1,7 @@
 # Mode EDL : le téléphone peut-il être secouru ?
 
 Le mode EDL (« 9008 ») est le dernier recours d'un téléphone Qualcomm. Il fonctionne même quand le bootloader ne répond plus.
-Il demande un **firehose** : un petit programme signé par le constructeur, chargé en mémoire vive, qui lit et écrit le stockage.
+Il demande un **firehose** : un petit programme signé par le constructeur, chargé en RAM, qui lit et écrit le stockage.
 Mieux vaut savoir **avant** la panne si le sien est accepté. Cette partie le vérifie **sans rien écrire**.
 
 ```
@@ -13,7 +13,7 @@ python3 labo.py edl sortir    # redémarre un téléphone resté en EDL avec le 
 ## Ce que fait `edl lire`
 1. Relève sous Android, en root, la somme SHA-256 de trois petites partitions : `abl_a`, `dtbo_a`, `vbmeta_a`.
 2. Redémarre en EDL. L'écran devient noir, c'est normal.
-3. Charge le firehose en mémoire vive et lit les mêmes partitions.
+3. Charge le firehose en RAM et lit les mêmes partitions.
 4. Redémarre Android et compare. Identique au bit près : le firehose est bon **en lecture**.
 
 `edl lire boot_a xbl_a` lit d'autres partitions du profil. Résultats et journal : dossier `edl_<date>` de `LABO_OUT`, sinon le dossier temporaire du système.
@@ -40,7 +40,7 @@ SHA-256 : `66bf38f45843afbd0185baedced44a4d85d6fbd41c683107d70390afc2a12984`. To
 
 ## Pourquoi `qdl` est modifié
 Le `qdl` d'origine répète la commande `configure` toutes les 0,1 s jusqu'à la réponse. Le firehose ZTE ouvre le stockage à chaque fois et finit par
-manquer de place : `NO free handles for xml write`. La boîte à outils ZTE envoie **une** commande, avec `Oem="ZTE"`, et attend.
+manquer de place : `NO free handles for xml write`. La toolbox ZTE envoie **une** commande, avec `Oem="ZTE"`, et attend.
 `qdl_zte.patch` fait de même. qdl est publié par Qualcomm sous licence BSD-3 ; la version exacte est fixée dans `construire.sh`.
 
 ## Garanties

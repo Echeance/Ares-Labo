@@ -30,7 +30,7 @@ def processeur(proc='tout', s=2):
         if k in v: d[k + '_par_s'] = round(v[k] / s, 1)
     faux = d.get('attente_code_%', 0) + d.get('attente_donnees_%', 0) > 100
     if not d: sys.exit('aucun compteur lisible : ' + ', '.join(missing))
-    L.save(f'processeur_{proc}', f'# Compteurs du processeur : {proc}, {s:.0f} s par groupe\n\n' + L.tab(['mesure', 'valeur'], d.items()) + ('\n**Attentes non fiables ici : plus de 100 % au total. Les cœurs étaient surtout au repos, refaire sous charge ou sur un processus actif.**\n' if faux else '') + '\nLecture : moins de 1 instruction par cycle avec beaucoup d\'attente mémoire = le code attend la mémoire, pas le calcul.\n\nCompteurs absents de ce noyau : ' + (', '.join(missing) or 'aucun') + '\n', d)
+    L.save(f'processeur_{proc}', f'# Compteurs du CPU : {proc}, {s:.0f} s par groupe\n\n' + L.tab(['mesure', 'valeur'], d.items()) + ('\n**Attentes non fiables ici : plus de 100 % au total. Les cœurs étaient surtout au repos, refaire sous charge ou sur un processus actif.**\n' if faux else '') + '\nLecture : moins de 1 instruction par cycle avec beaucoup d\'attente mémoire = le code attend la mémoire, pas le calcul.\n\nCompteurs absents de ce noyau : ' + (', '.join(missing) or 'aucun') + '\n', d)
 
 def verrous(s=5):
     """Verrous du noyau : durée d'attente par verrou, tracepoints lock:contention_begin / contention_end."""
@@ -48,7 +48,7 @@ cat $I/trace; echo; echo "PERDUS $(cat $I/per_cpu/cpu*/stats | grep -E '^overrun
             t, fl = beg.pop(k); us = (float(m[3]) - t) * 1e6; w[m[5]].append(us); who[m[1].strip()] += us; kind[fl.replace('(flags=', '').strip(' )') or '?'] += us
     allv = sorted(x for v in w.values() for x in v); lost = sum(map(int, re.findall(r'\d+', o.split('PERDUS')[1]))); n = len(allv)
     d = {'attentes_par_s': round(n / s, 1), 'attente_ms_par_s': round(sum(allv) / 1000 / s, 3), 'p99_us': round(allv[n * 99 // 100], 1) if n else 0, 'max_us': round(allv[-1], 1) if n else 0, 'evenements_perdus': lost}
-    L.save('verrous', f'# Verrous du noyau, {s:.0f} s\n\n' + L.tab(['mesure', 'valeur'], d.items()) + '\n## Par tâche (µs perdues)\n' + L.tab(['tâche', 'µs'], [(k, round(v)) for k, v in who.most_common(20)]) + '\n## Par type\n' + L.tab(['type', 'µs'], [(k, round(v)) for k, v in kind.most_common(10)]) + '\n## Verrous les plus attendus\n' + L.tab(['adresse', 'fois', 'total µs', 'max µs'], [(k, len(v), round(sum(v)), round(max(v))) for k, v in sorted(w.items(), key=lambda a: -sum(a[1]))[:15]]), d)
+    L.save('verrous', f'# Locks du kernel, {s:.0f} s\n\n' + L.tab(['mesure', 'valeur'], d.items()) + '\n## Par tâche (µs perdues)\n' + L.tab(['tâche', 'µs'], [(k, round(v)) for k, v in who.most_common(20)]) + '\n## Par type\n' + L.tab(['type', 'µs'], [(k, round(v)) for k, v in kind.most_common(10)]) + '\n## Verrous les plus attendus\n' + L.tab(['adresse', 'fois', 'total µs', 'max µs'], [(k, len(v), round(sum(v)), round(max(v))) for k, v in sorted(w.items(), key=lambda a: -sum(a[1]))[:15]]), d)
 
 def disque(s=8):
     """Stockage : temps de réponse de chaque requête (block_rq_issue / complete), par taille et par auteur."""
@@ -92,7 +92,7 @@ def tas(proc, s=8):
     finally: os.unlink(f)
     rows = '\n'.join(x for x in o.splitlines() if x.startswith('|')); mi = L.script(f'dumpsys meminfo {p} | grep -A40 "App Summary" | head -45')
     if rows.count('\n') < 2: rows = 'aucune allocation relevée (processus non analysable ou au repos)'
-    L.save(f'tas_{proc}', f'# Tas : {name}, {s:.0f} s\n\n## Allocations natives\n{rows}\n\n## Résumé\n```\n{mi}\n```\n', {'lignes': max(rows.count(chr(10)) - 1, 0)})
+    L.save(f'tas_{proc}', f'# Heap : {name}, {s:.0f} s\n\n## Allocations natives\n{rows}\n\n## Résumé\n```\n{mi}\n```\n', {'lignes': max(rows.count(chr(10)) - 1, 0)})
 
 def appli(pkg, n=5):
     """Ouverture à froid : durées, puis mémoire, appels, compteurs une fois ouverte. Téléphone déverrouillé."""

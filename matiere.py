@@ -32,7 +32,7 @@ def attente(proc, s=5):
             ms = x.period / 1e6; th[x.thread_comm] += ms; q = ' < '.join(y.split('(')[0] for y in k if not L.G.NOISE.match(y) and not re.match(r'(schedule|el0|do_el0|invoke_|finish_task|futex_|art_)', y))[:330]; st[(x.thread_comm, q)] += ms; lng[(x.thread_comm, q)] = max(ms, lng.get((x.thread_comm, q), 0))
     finally: l.Close(); os.unlink(f)
     d = {'attente_utile_ms_par_s': round(sum(th.values()) / s, 1), 'plus_longue_ms': round(max(lng.values(), default=0), 1)}
-    L.save(f'attente_{proc}', f'# Attentes hors processeur : {proc}, {s:.0f} s\n\nLes fils simplement au repos (file de messages vide) sont retirés.\n\n' + L.tab(['mesure', 'valeur'], d.items()) + '\n## Par fil (ms)\n' + L.tab(['fil', 'ms'], [(k, round(v, 1)) for k, v in th.most_common(20)]) + '\n## Par endroit\n' + '\n'.join(f'- {v:.1f} ms (max {lng[k]:.1f}) {k[0]} : {k[1]}' for k, v in st.most_common(30)), d)
+    L.save(f'attente_{proc}', f'# Off-CPU : {proc}, {s:.0f} s\n\nLes fils simplement au repos (file de messages vide) sont retirés.\n\n' + L.tab(['mesure', 'valeur'], d.items()) + '\n## Par fil (ms)\n' + L.tab(['fil', 'ms'], [(k, round(v, 1)) for k, v in th.most_common(20)]) + '\n## Par endroit\n' + '\n'.join(f'- {v:.1f} ms (max {lng[k]:.1f}) {k[0]} : {k[1]}' for k, v in st.most_common(30)), d)
 
 def ordonnanceur(s=5):
     """Temps entre « prête » et « sur un cœur », pour chaque tâche réveillée : histogramme, et pires cas."""
@@ -49,7 +49,7 @@ def ordonnanceur(s=5):
             m = re.search(r'next_comm=(.*?) next_pid=(\d+)', x)
             if m and m[2] in w: v = (t - w.pop(m[2])) * 1e6; lat.append(v); by[(m[1], pr[m[2]])].append(v)
     q = quant(lat); h = collections.Counter(max(0, int(x)).bit_length() for x in lat); mx = max(h.values(), default=1); d = {'reveils_par_s': round(len(lat) / s), 'p50_us': round(q[1], 1), 'p99_us': round(q[2], 1), 'max_us': round(q[3], 1), 'plus_de_1_ms': sum(x > 1000 for x in lat), 'evenements_perdus': lost}
-    L.save('ordonnanceur', f'# Ordonnanceur, {s:.0f} s\n\n' + L.tab(['mesure', 'valeur'], d.items()) + '\n## Répartition\n```\n' + '\n'.join(f'{2 ** (b - 1) if b else 0:>7} µs et plus {h[b]:>7} {"#" * round(50 * h[b] / mx)}' for b in range(max(h, default=0) + 1)) + '\n```\n\n## Tâches qui attendent le plus longtemps\nPriorité : moins de 100 = temps réel, 120 = normale.\n\n' + L.tab(['tâche', 'priorité', 'fois', 'médiane µs', 'p99 µs', 'max µs'], [(*k, *(round(x, 1) for x in quant(v))) for k, v in sorted(by.items(), key=lambda a: -max(a[1]))[:25]]), d)
+    L.save('ordonnanceur', f'# Scheduler, {s:.0f} s\n\n' + L.tab(['mesure', 'valeur'], d.items()) + '\n## Répartition\n```\n' + '\n'.join(f'{2 ** (b - 1) if b else 0:>7} µs et plus {h[b]:>7} {"#" * round(50 * h[b] / mx)}' for b in range(max(h, default=0) + 1)) + '\n```\n\n## Tâches qui attendent le plus longtemps\nPriorité : moins de 100 = temps réel, 120 = normale.\n\n' + L.tab(['tâche', 'priorité', 'fois', 'médiane µs', 'p99 µs', 'max µs'], [(*k, *(round(x, 1) for x in quant(v))) for k, v in sorted(by.items(), key=lambda a: -max(a[1]))[:25]]), d)
 
 def pilotes():
     """Santé du noyau et des pilotes : appareils en attente, erreurs mémoire (KFENCE), domaines d'énergie et tampons laissés actifs."""
@@ -57,7 +57,7 @@ def pilotes():
     if len(o) < 7: sys.exit('debugfs indisponible sur ce noyau')
     k = re.search(r'total bugs:\s*(\d+)', o[1]); dma = re.search(r'Total (\d+) objects, (\d+) bytes', o[3]); act = [l.split()[0] for l in o[2].splitlines() if re.match(r'\S+\s+on\b', l)]
     d = {'appareils_en_attente': len(o[0].split('\n')) - 1, 'erreurs_memoire_kfence': int(k[1]) if k else -1, 'domaines_allumes': len(act), 'tampons_dma': int(dma[1]) if dma else -1, 'tampons_dma_mo': round(int(dma[2]) / 1048576) if dma else -1, 'alertes_noyau': len(o[5].strip().splitlines())}
-    L.save('pilotes', '# Pilotes et santé du noyau\n\n' + L.tab(['mesure', 'valeur'], d.items()) + ''.join(f'\n## {t}\n```\n{x.strip()[:3500] or "rien"}\n```\n' for t, x in (('Appareils dont le pilote attend', o[0]), ('KFENCE', o[1]), ('Domaines d\'énergie allumés', '\n'.join(act)), ('Alertes', o[5]), ('Erreurs de stockage, de mémoire, et zram', o[6]))) + f'\nMarque du noyau (tainted) : {o[4].strip()}\n', d)
+    L.save('pilotes', '# Drivers et santé du kernel\n\n' + L.tab(['mesure', 'valeur'], d.items()) + ''.join(f'\n## {t}\n```\n{x.strip()[:3500] or "rien"}\n```\n' for t, x in (('Appareils dont le pilote attend', o[0]), ('KFENCE', o[1]), ('Domaines d\'énergie allumés', '\n'.join(act)), ('Alertes', o[5]), ('Erreurs de stockage, de mémoire, et zram', o[6]))) + f'\nMarque du noyau (tainted) : {o[4].strip()}\n', d)
 
 def rapport(dossier=None):
     """Tous les relevés d'un dossier dans une seule page, sans rien charger d'Internet."""
@@ -124,7 +124,7 @@ def graphique(s=5):
         elif e.endswith('retired') and k in sub: run.append((t - sub.pop(k)) * 1000)
     w, u = quant(wait), quant(run); th = post.split('==')[1].split()
     d = {'travaux_par_s': round(len(run) / s, 1), 'duree_mediane_ms': round(u[1], 3), 'duree_p99_ms': round(u[2], 3), 'attente_p99_ms': round(w[2], 3), 'pannes': bad, 'bride_thermique': int(th[0]) if th else -1, 'evenements_perdus': lost}
-    L.save('graphique', f'# Carte graphique, {s:.0f} s\n\n' + L.tab(['mesure', 'valeur'], d.items()) + ('\nÉvénements absents : ' + ', '.join(miss) + '\n' if miss else '') + '\n## Temps par fréquence\n' + L.tab(['ms', 'MHz'], fr or [('0', 'éteinte pendant la mesure')]) + '\n## Travaux demandés par\n' + L.tab(['tâche', 'nombre'], who.most_common(12)), d)
+    L.save('graphique', f'# GPU, {s:.0f} s\n\n' + L.tab(['mesure', 'valeur'], d.items()) + ('\nÉvénements absents : ' + ', '.join(miss) + '\n' if miss else '') + '\n## Temps par fréquence\n' + L.tab(['ms', 'MHz'], fr or [('0', 'éteinte pendant la mesure')]) + '\n## Travaux demandés par\n' + L.tab(['tâche', 'nombre'], who.most_common(12)), d)
 
 def bus(s=5):
     """Mémoire vive, cache système et L3 : fréquence, 20 fois par seconde, sans lancer de programme à chaque lecture."""
@@ -145,7 +145,7 @@ def interruptions(s=5):
         if e.endswith('entry'): beg[(cpu, k)] = t
         elif (cpu, k) in beg: dur[f'{k} {names.get(k, "")}'].append((t - beg.pop((cpu, k))) * 1e6)
     al = [x for v in dur.values() for x in v]; q = quant(al); d = {'par_s': round(len(al) / s), 'temps_processeur_%': round(sum(al) / 1e6 / s / 8 * 100, 3), 'p99_us': round(q[2], 1), 'max_us': round(q[3], 1), 'plus_de_1_ms': sum(x > 1000 for x in al), 'evenements_perdus': lost}
-    L.save('interruptions', f'# Interruptions, {s:.0f} s\n\n' + L.tab(['mesure', 'valeur'], d.items()) + '\n## Par source\n' + L.tab(['source', 'fois', 'médiane µs', 'p99 µs', 'max µs', 'total µs'], [(k, *(round(x, 1) for x in quant(v)), round(sum(v))) for k, v in sorted(dur.items(), key=lambda a: -sum(a[1]))[:25]]), d)
+    L.save('interruptions', f'# IRQ, {s:.0f} s\n\n' + L.tab(['mesure', 'valeur'], d.items()) + '\n## Par source\n' + L.tab(['source', 'fois', 'médiane µs', 'p99 µs', 'max µs', 'total µs'], [(k, *(round(x, 1) for x in quant(v)), round(sum(v))) for k, v in sorted(dur.items(), key=lambda a: -sum(a[1]))[:25]]), d)
 
 GESTE = '/data/local/tmp/labo_geste'
 
@@ -194,7 +194,7 @@ def java(proc):
     finally: os.unlink(f)
     rows = [x for x in o.splitlines() if x.startswith('|')]
     if len(rows) < 3: sys.exit(f'{name} : ART refuse la copie du tas (appli non analysable sur une ROM « user »)')
-    L.save(f'java_{proc}', f'# Tas Java : {name}\n\n' + '\n'.join(rows), {'classes_listees': len(rows) - 2})
+    L.save(f'java_{proc}', f'# Heap Java : {name}\n\n' + '\n'.join(rows), {'classes_listees': len(rows) - 2})
 
 def verdict(dossier=None):
     """Compare un dossier de relevés aux limites de seuils.json : OK, À VOIR ou NON MESURÉ. Sort en erreur si une limite est dépassée."""

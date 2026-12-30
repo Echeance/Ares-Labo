@@ -1,40 +1,40 @@
 #!/usr/bin/env python3
 """labo.py : la suite d'analyse d'Ares. Une seule commande, un rapport lisible (.md) et des chiffres comparables (.json).
 
-  labo.py gestes [scènes]      images de l'interface : calcul, attentes, travaux répétés (goulots.py ; téléphone déverrouillé)
-  labo.py appels PROC [s]      appels au noyau d'un processus : nombre, par nom, par fil, par auteur
-  labo.py memoire PROC         mémoire : répartition, plus grosses zones, tas Java et natif, fils, fichiers ouverts
-  labo.py piles PROC [n]       n photos des piles : fils coincés au même endroit, attentes dans le noyau
-  labo.py chaud PROC|tout [s]  fonctions les plus coûteuses, noyau compris
-  labo.py noyau [s]            attente des tâches, interruptions, pression, pages, caches du noyau, journal
-  labo.py materiel [s]         matériel sous-utilisé ou bloqué : fréquences, repos, carte graphique, températures
-  labo.py processeur PROC|tout [s]  compteurs : instructions par cycle, attentes mémoire, caches, TLB, branches
-  labo.py verrous [s]          verrous du noyau : attente par verrou et par tâche
-  labo.py disque [s]           temps de réponse de chaque requête de stockage, par auteur
-  labo.py veille               ce qui tient le téléphone éveillé depuis le démarrage
-  labo.py tas PROC [s]         allocations natives, par fonction
-  labo.py appli PAQUET [n]     ouverture à froid et à chaud, compilation, erreurs, mémoire, appels (déverrouillé)
-  labo.py demarrage            étapes du dernier démarrage, services et pilotes lents
-  labo.py energie [s]          courant et puissance de la batterie
-  labo.py puce [s]             sommeil de la puce et des sous-systèmes
-  labo.py graphique [s]        carte graphique : travaux, attentes, fréquences, pannes
-  labo.py bus [s]              mémoire vive, cache système, L3 : fréquences et votes
-  labo.py interruptions [s]    durée de chaque interruption
-  labo.py doigt [n]            du geste à l'image (déverrouillé)
-  labo.py java PROC            tas Java par classe
-  labo.py attente PROC [s]     hors processeur : où un processus attend, avec sa pile
-  labo.py ordonnanceur [s]     délai entre « prête » et « sur un cœur » : histogramme et pires cas
-  labo.py pilotes              santé du noyau : pilotes en attente, erreurs mémoire, tampons, alertes
-  labo.py rapport [dossier]    tous les relevés dans une seule page
-  labo.py boite [lire [min]]   boîte noire : blocages notés en usage réel (allumer, eteindre, etat, seuils)
-  labo.py edl [etat|lire|sortir]   mode de secours Qualcomm : le firehose marche-t-il ? lecture seule, redémarre le téléphone
-  labo.py signalements [NOM|dernier]   moments rangés par la tuile « J'ai vu un problème »
-  labo.py verdict [dossier]    relevés comparés aux limites de seuils.json
-  labo.py sources              ce que ce noyau laisse mesurer, et les angles morts
-  labo.py tout                 noyau, materiel, puis memoire et appels de system_server, SystemUI, lanceur, surfaceflinger
-  labo.py comparer A B         écarts entre deux dossiers de résultats (A = référence)
+  labo.py gestes [scènes]           images de l'interface : calcul, attentes, travaux répétés (goulots.py ; téléphone déverrouillé)
+  labo.py syscalls PROC [s]         syscalls d'un processus : nombre, par nom, par thread, par auteur
+  labo.py memoire PROC              mémoire : répartition, plus grosses zones, heap Java et natif, threads, fichiers ouverts
+  labo.py stacks PROC [n]           n photos des stacks : threads coincés au même endroit, attentes dans le kernel
+  labo.py chaud PROC|tout [s]       fonctions les plus coûteuses, kernel compris
+  labo.py kernel [s]                attente des tâches, interrupts, pression, pages, caches du kernel, journal
+  labo.py materiel [s]              matériel sous-utilisé ou bloqué : fréquences, repos, GPU, températures
+  labo.py cpu PROC|tout [s]         compteurs : instructions par cycle, attentes mémoire, caches, TLB, branches
+  labo.py locks [s]                 locks du kernel : attente par lock et par tâche
+  labo.py disque [s]                temps de réponse de chaque requête de stockage, par auteur
+  labo.py veille                    ce qui tient le téléphone éveillé depuis le démarrage
+  labo.py heap PROC [s]             allocations natives, par fonction
+  labo.py appli PAQUET [n]          ouverture à froid et à chaud, compilation, erreurs, mémoire, appels (déverrouillé)
+  labo.py demarrage                 étapes du dernier démarrage, services et drivers lents
+  labo.py energie [s]               courant et puissance de la batterie
+  labo.py puce [s]                  sommeil de la puce et des sous-systèmes
+  labo.py gpu [s]                   GPU : travaux, attentes, fréquences, pannes
+  labo.py bus [s]                   RAM, cache système, L3 : fréquences et votes
+  labo.py irq [s]                   durée de chaque interrupt
+  labo.py doigt [n]                 du geste à l'image (déverrouillé)
+  labo.py java PROC                 heap Java par classe
+  labo.py offcpu PROC [s]           off-CPU : où un processus attend, avec sa stack
+  labo.py scheduler [s]             délai entre « prête » et « sur un cœur » : histogramme et pires cas
+  labo.py drivers                   santé du kernel : drivers en attente, erreurs mémoire, buffers, alertes
+  labo.py rapport [dossier]         tous les relevés dans une seule page
+  labo.py blackbox [lire [min]]     blackbox : blocages notés en usage réel (allumer, eteindre, etat, seuils)
+  labo.py edl [etat|lire|sortir]    mode de secours Qualcomm : le firehose marche-t-il ? lecture seule, redémarre le téléphone
+  labo.py signalements [NOM|dernier] moments rangés par la tuile « J'ai vu un problème »
+  labo.py verdict [dossier]         relevés comparés aux limites de seuils.json
+  labo.py sources                   ce que ce kernel laisse mesurer, et les angles morts
+  labo.py tout                      kernel, materiel, puis memoire et syscalls de system_server, SystemUI, lanceur, surfaceflinger
+  labo.py comparer A B              écarts entre deux dossiers de résultats (A = référence)
 
-PROC : nom ou pid. Lecture seule : aucun réglage changé, sondes retirées à la fin. Résultats : <SSD>/travail_fluidite/<date>.
+PROC : nom ou pid. Lecture seule : aucun réglage changé, probes retirées à la fin. Résultats : <SSD>/travail_fluidite/<date>.
 Les relevés portent des noms d'applis et des bouts de mémoire : ils restent sur ce PC."""
 import subprocess, sys, os, time, collections, re, json, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -80,7 +80,7 @@ simpleperf record -e kprobes:labo_sys -c 1 --call-graph fp -p {p} --duration {s}
             who[k + ' < ' + ' < '.join([y for y in st if not G.NOISE.match(y) and not y.startswith(('el0', 'do_el0', 'invoke_', 'java.', 'android.os.', 'libcore'))][:4])] += 1
     finally: os.unlink(f)
     lost = re.search(r'lost: (\d+)', out); tot = sum(n.values())
-    md = f'# Appels au noyau : {proc}\n\n{tot} en {s:.0f} s, soit {tot / s:.0f} par seconde. Relevés perdus : {lost[1] if lost else "?"}\n\n## Par nom\n' + tab(['appel', 'par s'], [(k, round(v / s, 1)) for k, v in n.most_common(20)]) + '\n## Par fil\n' + tab(['fil', 'par s'], [(k, round(v / s, 1)) for k, v in th.most_common(15)]) + '\n## Par auteur\n' + '\n'.join(f'- {v / s:.1f}/s {k[:260]}' for k, v in who.most_common(25))
+    md = f'# Syscalls : {proc}\n\n{tot} en {s:.0f} s, soit {tot / s:.0f} par seconde. Relevés perdus : {lost[1] if lost else "?"}\n\n## Par nom\n' + tab(['appel', 'par s'], [(k, round(v / s, 1)) for k, v in n.most_common(20)]) + '\n## Par fil\n' + tab(['fil', 'par s'], [(k, round(v / s, 1)) for k, v in th.most_common(15)]) + '\n## Par auteur\n' + '\n'.join(f'- {v / s:.1f}/s {k[:260]}' for k, v in who.most_common(25))
     save(f'appels_{proc}', md, {'appels_par_s': round(tot / s, 1), **{f'appel {k}': round(v / s, 1) for k, v in n.most_common(20)}})
 
 def memoire(proc):
@@ -117,7 +117,7 @@ def piles(proc, n=4):
     idle = re.compile(r'epoll|futex|binder_(thread|wait)|do_sys_poll|sigtimedwait|nanosleep|pipe_read|eventfd|inotify')
     stuck = [(k, v[0]) for k, v in seen.items() if len(v) == n and len(set(v)) == 1]; odd = [(k, v) for k, v in kern.items() if any(s in 'DR' for s, _ in v) or not idle.search(v[0][1])]
     locks = [(k, v[0]) for k, v in seen.items() if len(v) == n and all(re.search(r'MutexLock|Monitor::(Lock|MonitorEnter)|Mutex::(Exclusive)?Lock|pthread_mutex_lock|pthread_rwlock_', x) for x in v)]
-    md = f'# Piles : {proc} ({n} photos)\n\n{len(seen)} fils, {len(stuck)} immobiles (normal au repos).\n\n## En attente d\'un verrou à chaque photo\n' + ('\n'.join(f'- {k[0]} : {v}' for k, v in locks) or 'aucun') + '\n\n## Fils actifs ou bloqués dans le noyau hors attente ordinaire\n' + ('\n'.join(f'- {k[0]} ({k[1]}) : ' + ' ; '.join(f'{s} {t}' for s, t in v) for k, v in odd[:40]) or 'aucun') + '\n\n## Fil principal\n' + '\n'.join(f'- {x}' for x in seen.get(next((k for k in seen if k[1] == p), None), [])) + '\n'
+    md = f'# Stacks : {proc} ({n} photos)\n\n{len(seen)} fils, {len(stuck)} immobiles (normal au repos).\n\n## En attente d\'un verrou à chaque photo\n' + ('\n'.join(f'- {k[0]} : {v}' for k, v in locks) or 'aucun') + '\n\n## Fils actifs ou bloqués dans le noyau hors attente ordinaire\n' + ('\n'.join(f'- {k[0]} ({k[1]}) : ' + ' ; '.join(f'{s} {t}' for s, t in v) for k, v in odd[:40]) or 'aucun') + '\n\n## Fil principal\n' + '\n'.join(f'- {x}' for x in seen.get(next((k for k in seen if k[1] == p), None), [])) + '\n'
     save(f'piles_{proc}', md, {'fils': len(seen), 'verrous': len(locks), 'bloques_disque': sum(any(s == 'D' for s, _ in v) for v in kern.values())})
 
 def chaud(proc='tout', s=5):
@@ -131,7 +131,7 @@ def chaud(proc='tout', s=5):
             for y in set(st): tot[y] += 1
     finally: os.unlink(f)
     n = n or 1; pc = lambda v: f'{100 * v / n:.1f} %'
-    md = f'# Où va le processeur : {proc}, {s:.0f} s\n\n{n / 1500 / s:.2f} cœur occupé en moyenne\n\n## Par fil\n' + tab(['fil', 'part'], [(k, pc(v)) for k, v in pr.most_common(20)]) + '\n## Temps propre\n' + tab(['fonction', 'part'], [(k[:150], pc(v)) for k, v in own.most_common(30)]) + '\n## Temps total\n' + tab(['fonction', 'part'], [(k[:150], pc(v)) for k, v in tot.most_common(45)])
+    md = f'# Où va le CPU : {proc}, {s:.0f} s\n\n{n / 1500 / s:.2f} cœur occupé en moyenne\n\n## Par fil\n' + tab(['fil', 'part'], [(k, pc(v)) for k, v in pr.most_common(20)]) + '\n## Temps propre\n' + tab(['fonction', 'part'], [(k[:150], pc(v)) for k, v in own.most_common(30)]) + '\n## Temps total\n' + tab(['fonction', 'part'], [(k[:150], pc(v)) for k, v in tot.most_common(45)])
     save(f'chaud_{proc}', md, {'coeurs_occupes': round(n / 1500 / s, 3)})
 
 def noyau(s=10):
@@ -154,7 +154,7 @@ def noyau(s=10):
     w.sort(reverse=True); runs = sum(x[2] for x in w); d['attente_moyenne_us'] = round(1000 * sum(x[0] for x in w) / max(runs, 1), 1); d['passages_par_s'] = round(runs / s); d['interruptions_par_s'] = round(sum(x[0] for x in irq)); d.update({k + '_par_s': v for k, v in pages.items()})
     slab = sorted(((int(q[1]) * int(q[3]) // 1024, q[0]) for l in b[6].splitlines()[2:] if len(q := l.split()) > 4), reverse=True)[:15]; d['caches_noyau_mo'] = round(sum(x[0] for x in slab) / 1024)
     psi = ' ; '.join(b[3].split('\n')); log = b[7].strip().splitlines(); d['lignes_suspectes'] = len(log)
-    md = f'# Noyau, {s:.0f} s, {sh("uname -r")}\n\n' + tab(['mesure', 'valeur'], d.items()) + f'\nPression : {psi}\n\n## Tâches qui attendent le plus un cœur\n' + tab(['tâche', 'attente ms', 'calcul ms', 'passages', 'attente moyenne µs'], [(k, f'{q:.1f}', f'{r:.1f}', c, f'{1000 * q / c:.0f}') for q, r, c, k in w[:25]]) + '\n## Tâches les plus réveillées\n' + tab(['tâche', 'réveils par s'], [(x[3], round(x[2] / s, 1)) for x in sorted(w, key=lambda x: -x[2])[:20]]) + '\n## Interruptions par s\n' + tab(['par s', 'source'], irq[:18]) + '\n## Interruptions logicielles par s\n' + tab(['par s', 'source'], soft[:10]) + '\n## Caches du noyau (Ko)\n' + tab(['Ko', 'cache'], slab) + '\n## Journal\n```\n' + '\n'.join(x[:200] for x in log) + '\n```\n'
+    md = f'# Kernel, {s:.0f} s, {sh("uname -r")}\n\n' + tab(['mesure', 'valeur'], d.items()) + f'\nPression : {psi}\n\n## Tâches qui attendent le plus un cœur\n' + tab(['tâche', 'attente ms', 'calcul ms', 'passages', 'attente moyenne µs'], [(k, f'{q:.1f}', f'{r:.1f}', c, f'{1000 * q / c:.0f}') for q, r, c, k in w[:25]]) + '\n## Tâches les plus réveillées\n' + tab(['tâche', 'réveils par s'], [(x[3], round(x[2] / s, 1)) for x in sorted(w, key=lambda x: -x[2])[:20]]) + '\n## Interruptions par s\n' + tab(['par s', 'source'], irq[:18]) + '\n## Interruptions logicielles par s\n' + tab(['par s', 'source'], soft[:10]) + '\n## Caches du noyau (Ko)\n' + tab(['Ko', 'cache'], slab) + '\n## Journal\n```\n' + '\n'.join(x[:200] for x in log) + '\n```\n'
     save('noyau', md, d)
 
 def materiel(s=8):
@@ -196,8 +196,12 @@ def enregistreur():
     o = script('setprop persist.traced.enable 1; i=0; while [ $i -lt 80 ]; do perfetto --query 2>/dev/null | grep -q android.surfaceflinger.frametimeline && { echo PRET; break; }; sleep .25; i=$((i+1)); done')
     if 'PRET' not in o: sys.exit("SurfaceFlinger ne répond pas à l'enregistreur")
 
+# Noms anglais ; les anciens noms français marchent toujours, et les fichiers de relevés gardent le leur pour rester comparables.
+ALIAS = {'syscalls': 'appels', 'stacks': 'piles', 'kernel': 'noyau', 'cpu': 'processeur', 'locks': 'verrous', 'heap': 'tas', 'gpu': 'graphique', 'irq': 'interruptions', 'scheduler': 'ordonnanceur', 'drivers': 'pilotes', 'blackbox': 'boite', 'offcpu': 'attente'}
+
 if __name__ == '__main__':
     sys.modules['labo'] = sys.modules['__main__']; a = sys.argv[1:]
+    if a: a[0] = ALIAS.get(a[0], a[0])
     if not a or a[0] not in (*CMD, 'gestes'): sys.exit(__doc__)
     if a[0] == 'gestes': sys.exit(subprocess.run([sys.executable, G.__file__, *a[1:]]).returncode)
     try: CMD[a[0]](*a[1:])
